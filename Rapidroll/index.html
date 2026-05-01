@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snake Custom - Fun Edition</title>
+    <style>
+        body { display: flex; flex-direction: column; align-items: center; background: #121212; color: #fff; font-family: 'Segoe UI', sans-serif; margin: 0; }
+        .config-panel { background: #222; padding: 15px; border-radius: 10px; margin-top: 15px; display: flex; gap: 15px; align-items: center; }
+        canvas { border: 10px solid #333; background: #000; box-shadow: 0 0 20px rgba(0,0,0,0.5); margin-top: 20px; }
+        .score-board { margin-top: 10px; font-size: 24px; font-weight: bold; }
+        select, button { padding: 8px; border-radius: 5px; border: none; cursor: pointer; }
+        .btn-port { margin-top: 20px; padding: 10px 20px; background: #ff3366; color: #fff; text-decoration: none; font-weight: bold; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <h1>SNAKE CUSTOM</h1>
+
+    <div class="config-panel">
+        <div>
+            Vitesse : 
+            <select id="speedSelect">
+                <option value="150">Lent (Débutant)</option>
+                <option value="100" selected>Normal</option>
+                <option value="60">Rapide (Pro)</option>
+                <option value="40">Éclair</option>
+            </select>
+        </div>
+        <div>
+            Style : 
+            <select id="styleSelect">
+                <option value="neon">Néon (Cyan/Rouge)</option>
+                <option value="classic">Classique (Vert/Blanc)</option>
+                <option value="gold">Luxe (Or/Noir)</option>
+            </select>
+        </div>
+        <button onclick="startGame()" style="background: #00ffcc; font-weight: bold;">LANCER</button>
+    </div>
+
+    <div class="score-board">Score: <span id="score">0</span></div>
+    <canvas id="snakeGame" width="400" height="400"></canvas>
+
+    <a href="https://zachariomcarthur.github.io/Mon_portofolio/" class="btn-port">Retour au Portfolio</a>
+
+    <script src="snake.js"></script>
+</body>
+</html>
