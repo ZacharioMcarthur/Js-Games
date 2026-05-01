@@ -1,130 +1,145 @@
-const canvas = document.getElementById("snakeGame");
+const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
-// --- CONFIGURATION DES STYLES (JSON) ---
-const themes = {
-    "neon": {
-        "snake": "#00ffcc",
-        "head": "#00ffcc",
-        "food": "#ff3366",
-        "border": "#00ffcc"
-    },
-    "classic": {
-        "snake": "#2ecc71",
-        "head": "#27ae60",
-        "food": "#ffffff",
-        "border": "#27ae60"
-    },
-    "gold": {
-        "snake": "#f1c40f",
-        "head": "#f39c12",
-        "food": "#ff4444",
-        "border": "#f1c40f"
-    }
-};
-
-const box = 20; // Taille d'une case de la grille
-let score = 0;
-let gameInterval;
-let currentTheme = themes["neon"];
-let snake = [];
-let food = {};
-let d;
-let gameRunning = false;
-
-function initGame() {
-    score = 0;
-    document.getElementById("score").innerText = score;
-    // Position de départ centrée sur la grille
-    snake = [{ x: 9 * box, y: 10 * box }, { x: 8 * box, y: 10 * box }];
-    d = "RIGHT";
-    spawnFood();
+// --- DONNÉES JOUEUR ---
+let playerName = localStorage.getItem("playerName");
+if (!playerName) {
+    playerName = prompt("Bienvenue ! Quel est ton pseudo ?") || "Invité";
+    localStorage.setItem("playerName", playerName);
 }
+document.getElementById("playerDisplay").innerText = playerName;
 
-function spawnFood() {
-    // On s'assure que la nourriture ne tombe pas sur le corps du serpent
-    food = {
-        x: Math.floor(Math.random() * 20) * box,
-        y: Math.floor(Math.random() * 20) * box
+let highScore = localStorage.getItem("rapidRoll_highScore") || 0;
+document.getElementById("bestScoreDisplay").innerText = highScore;
+
+// --- ÉTAT DU JEU ---
+let isGameOver = false;
+let score = 0;
+let gameSpeed = 2.5;
+let ball = { x: 200, y: 150, radius: 12, speed: 6 };
+let platforms = [];
+let keys = {};
+
+// Création d'une plateforme
+function createPlatform(y) {
+    return { 
+        x: Math.random() * (canvas.width - 85), 
+        y: y, 
+        width: 85, 
+        height: 12 
     };
 }
 
-document.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowLeft" && d !== "RIGHT") d = "LEFT";
-    else if (e.key === "ArrowUp" && d !== "DOWN") d = "UP";
-    else if (e.key === "ArrowRight" && d !== "LEFT") d = "RIGHT";
-    else if (e.key === "ArrowDown" && d !== "UP") d = "DOWN";
-});
+// Initialisation au démarrage
+function initPlatforms() {
+    platforms = [];
+    for (let i = 0; i < 6; i++) {
+        platforms.push(createPlatform(i * 110 + 200));
+    }
+}
 
-function startGame() {
-    if (gameRunning) clearInterval(gameInterval);
+// Écoute des touches
+window.addEventListener("keydown", (e) => keys[e.code] = true);
+window.addEventListener("keyup", (e) => keys[e.code] = false);
+
+function update() {
+    if (isGameOver) return;
+
+    // Gravité
+    ball.y += 3.5; 
     
-    // Récupérer les choix de l'utilisateur
-    const speed = parseInt(document.getElementById("speedSelect").value);
-    const styleKey = document.getElementById("styleSelect").value;
-    currentTheme = themes[styleKey];
-    canvas.style.borderColor = currentTheme.border;
+    // Difficulté progressive : la vitesse augmente tous les points
+    gameSpeed = 2.5 + (score * 0.08);
 
-    initGame();
-    gameRunning = true;
-    gameInterval = setInterval(draw, speed);
+    // Mouvements latéraux
+    if (keys["ArrowLeft"] && ball.x > ball.radius) ball.x -= ball.speed;
+    if (keys["ArrowRight"] && ball.x < canvas.width - ball.radius) ball.x += ball.speed;
+
+    platforms.forEach(p => {
+        p.y -= gameSpeed; // Les plateformes montent
+
+        // Détection de collision (la balle "pose" sur le dessus)
+        if (ball.y + ball.radius > p.y && ball.y + ball.radius < p.y + p.height + 10 &&
+            ball.x + ball.radius > p.x && ball.x - ball.radius < p.x + p.width) {
+            if (ball.y + ball.radius <= p.y + p.height) {
+                ball.y = p.y - ball.radius;
+            }
+        }
+
+        // Si une plateforme sort par le haut, on la remet en bas
+        if (p.y < -20) {
+            p.y = canvas.height;
+            p.x = Math.random() * (canvas.width - p.width);
+            score++;
+            
+            // Mise à jour du record en temps réel
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem("rapidRoll_highScore", highScore);
+                document.getElementById("bestScoreDisplay").innerText = highScore;
+            }
+        }
+    });
+
+    // Conditions de défaite
+    if (ball.y > canvas.height || ball.y < 0) {
+        triggerGameOver();
+    }
 }
 
 function draw() {
-    // Fond
-    ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Dessiner la nourriture (Cercle rouge comme demandé)
-    ctx.fillStyle = currentTheme.food;
+    // Dessin de la balle (style Néon)
+    ctx.shadowBlur = 10;
+    ctx.shadowColor = "#ff3366";
+    ctx.fillStyle = "#ff3366";
     ctx.beginPath();
-    ctx.arc(food.x + box/2, food.y + box/2, box/2 - 2, 0, Math.PI * 2);
+    ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = "white";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.shadowBlur = 0; // On reset pour le reste
 
-    // Dessiner le serpent
-    for (let i = 0; i < snake.length; i++) {
-        ctx.fillStyle = (i === 0) ? currentTheme.head : currentTheme.snake;
-        // On dessine un carré légèrement plus petit que la case pour voir les espaces
-        ctx.fillRect(snake[i].x + 1, snake[i].y + 1, box - 2, box - 2);
-    }
+    // Dessin des plateformes
+    ctx.fillStyle = "#00ffcc";
+    platforms.forEach(p => {
+        ctx.fillRect(p.x, p.y, p.width, p.height);
+        ctx.strokeStyle = "#fff";
+        ctx.strokeRect(p.x, p.y, p.width, p.height);
+    });
 
-    // Calculer la nouvelle position de la tête
-    let snakeX = snake[0].x;
-    let snakeY = snake[0].y;
-
-    if (d === "LEFT") snakeX -= box;
-    if (d === "UP") snakeY -= box;
-    if (d === "RIGHT") snakeX += box;
-    if (d === "DOWN") snakeY += box;
-
-    // Détection de collision avec les murs
-    if (snakeX < 0 || snakeX >= canvas.width || snakeY < 0 || snakeY >= canvas.height) {
-        gameOver();
-        return;
-    }
-
-    const newHead = { x: snakeX, y: snakeY };
-
-    // Détection de collision avec soi-même
-    if (snake.some((segment, index) => index !== 0 && segment.x === newHead.x && segment.y === newHead.y)) {
-        gameOver();
-        return;
-    }
-
-    // Manger la nourriture
-    if (snakeX === food.x && snakeY === food.y) {
-        score++;
-        document.getElementById("score").innerText = score;
-        spawnFood();
-    } else {
-        snake.pop(); // On retire la queue seulement si on n'a pas mangé
-    }
-
-    snake.unshift(newHead); // On ajoute la nouvelle tête
+    // Score à l'écran
+    ctx.fillStyle = "rgba(255, 255, 255, 0.3)";
+    ctx.font = "bold 60px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText(score, canvas.width / 2, 80);
 }
 
-function gameOver() {
-    clearInterval(gameInterval);
-    gameRunning = false;
-    alert("PERDU ! Score final : " + score);
+function triggerGameOver() {
+    isGameOver = true;
+    document.getElementById("finalScore").innerText = score;
+    document.getElementById("gameOverMenu").style.display = "block";
 }
+
+function resetGame() {
+    // Reset complet
+    score = 0;
+    ball.y = 150;
+    ball.x = 200;
+    gameSpeed = 2.5;
+    isGameOver = false;
+    initPlatforms();
+    document.getElementById("gameOverMenu").style.display = "none";
+}
+
+// Lancement du jeu
+function loop() {
+    update();
+    draw();
+    requestAnimationFrame(loop);
+}
+
+initPlatforms();
+loop();

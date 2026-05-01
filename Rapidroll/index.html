@@ -3,45 +3,92 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Snake Custom - Fun Edition</title>
+    <title>Rapidroll JS - Fun Edition</title>
     <style>
-        body { display: flex; flex-direction: column; align-items: center; background: #121212; color: #fff; font-family: 'Segoe UI', sans-serif; margin: 0; }
-        .config-panel { background: #222; padding: 15px; border-radius: 10px; margin-top: 15px; display: flex; gap: 15px; align-items: center; }
-        canvas { border: 10px solid #333; background: #000; box-shadow: 0 0 20px rgba(0,0,0,0.5); margin-top: 20px; }
-        .score-board { margin-top: 10px; font-size: 24px; font-weight: bold; }
-        select, button { padding: 8px; border-radius: 5px; border: none; cursor: pointer; }
-        .btn-port { margin-top: 20px; padding: 10px 20px; background: #ff3366; color: #fff; text-decoration: none; font-weight: bold; border-radius: 5px; }
+        body { 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            background: #121212; 
+            color: white; 
+            font-family: 'Segoe UI', Tahoma, sans-serif; 
+            margin: 0; 
+            overflow: hidden; 
+        }
+        .header { margin-top: 15px; text-align: center; }
+        #playerDisplay { color: #ffcc00; text-transform: uppercase; letter-spacing: 1px; }
+        #bestScoreDisplay { color: #00ffcc; font-size: 1.2em; font-weight: bold; }
+        
+        #gameContainer { position: relative; margin-top: 10px; }
+        
+        canvas { 
+            border: 4px solid #333; 
+            background: #000; 
+            box-shadow: 0 0 30px rgba(0,255,204,0.1); 
+        }
+
+        /* Menu Game Over */
+        .game-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 30px;
+            border: 3px solid #ff3366;
+            display: none; 
+            width: 280px;
+            box-shadow: 0 0 50px rgba(255, 51, 102, 0.3);
+            z-index: 10;
+        }
+
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 1em;
+            transition: 0.2s;
+            text-decoration: none;
+            box-sizing: border-box;
+        }
+
+        .btn-restart { background: #00ffcc; color: #000; }
+        .btn-restart:hover { background: #00cca3; transform: scale(1.05); }
+
+        .btn-quit { background: #ff3366; color: #fff; }
+        .btn-quit:hover { background: #cc2952; transform: scale(1.05); }
+
+        .controls { margin-top: 10px; color: #888; font-size: 0.9em; }
     </style>
 </head>
 <body>
-    <h1>SNAKE CUSTOM</h1>
 
-    <div class="config-panel">
-        <div>
-            Vitesse : 
-            <select id="speedSelect">
-                <option value="150">Lent (Débutant)</option>
-                <option value="100" selected>Normal</option>
-                <option value="60">Rapide (Pro)</option>
-                <option value="40">Éclair</option>
-            </select>
-        </div>
-        <div>
-            Style : 
-            <select id="styleSelect">
-                <option value="neon">Néon (Cyan/Rouge)</option>
-                <option value="classic">Classique (Vert/Blanc)</option>
-                <option value="gold">Luxe (Or/Noir)</option>
-            </select>
-        </div>
-        <button onclick="startGame()" style="background: #00ffcc; font-weight: bold;">LANCER</button>
+    <div class="header">
+        <h1 style="margin:0; font-size: 2.2em; color: #ff3366; letter-spacing: 2px;">RAPIDROLL</h1>
+        <p>🎮 <span id="playerDisplay">---</span> | 🏆 Record : <span id="bestScoreDisplay">0</span></p>
     </div>
 
-    <div class="score-board">Score: <span id="score">0</span></div>
-    <canvas id="snakeGame" width="400" height="400"></canvas>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="400" height="600"></canvas>
+        
+        <!-- Menu qui apparaît à la mort -->
+        <div id="gameOverMenu" class="game-overlay">
+            <h2 style="color: #ff3366; margin-top: 0; font-size: 1.8em;">GAME OVER</h2>
+            <p style="font-size: 1.2em;">Score : <span id="finalScore" style="color:#00ffcc; font-weight:bold;">0</span></p>
+            <button class="btn btn-restart" onclick="resetGame()">Rejouer</button>
+            <a href="https://zachariomcarthur.github.io/Mon_portofolio/" class="btn btn-quit">Quitter</a>
+        </div>
+    </div>
 
-    <a href="https://zachariomcarthur.github.io/Mon_portofolio/" class="btn-port">Retour au Portfolio</a>
+    <div class="controls">Utilise les flèches ← et → pour rester en vie</div>
 
-    <script src="snake.js"></script>
+    <script src="game.js"></script>
 </body>
 </html>
