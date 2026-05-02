@@ -45,10 +45,10 @@ window.addEventListener("keyup", (e) => keys[e.code] = false);
 function update() {
     if (isGameOver) return;
 
-    // Gravité
+    // Gravité constante
     ball.y += 3.5; 
     
-    // Difficulté progressive : la vitesse augmente tous les points
+    // Difficulté progressive : la vitesse augmente avec le score
     gameSpeed = 2.5 + (score * 0.08);
 
     // Mouvements latéraux
@@ -58,11 +58,13 @@ function update() {
     platforms.forEach(p => {
         p.y -= gameSpeed; // Les plateformes montent
 
-        // Détection de collision (la balle "pose" sur le dessus)
-        if (ball.y + ball.radius > p.y && ball.y + ball.radius < p.y + p.height + 10 &&
-            ball.x + ball.radius > p.x && ball.x - ball.radius < p.x + p.width) {
-            if (ball.y + ball.radius <= p.y + p.height) {
-                ball.y = p.y - ball.radius;
+        // --- DÉTECTION DE COLLISION CORRIGÉE ---
+        // 1. Vérification de l'alignement horizontal
+        if (ball.x + ball.radius > p.x && ball.x - ball.radius < p.x + p.width) {
+            // 2. Vérification de l'alignement vertical avec marge dynamique (gameSpeed)
+            // Cela empêche la balle de traverser la plateforme quand la vitesse est élevée
+            if (ball.y + ball.radius >= p.y && ball.y + ball.radius <= p.y + p.height + gameSpeed) {
+                ball.y = p.y - ball.radius; // On "pose" la balle sur la plateforme
             }
         }
 
@@ -81,7 +83,7 @@ function update() {
         }
     });
 
-    // Conditions de défaite
+    // Conditions de défaite (tomber en bas ou toucher le haut)
     if (ball.y > canvas.height || ball.y < 0) {
         triggerGameOver();
     }
@@ -91,7 +93,7 @@ function draw() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     // Dessin de la balle (style Néon)
-    ctx.shadowBlur = 10;
+    ctx.shadowBlur = 15;
     ctx.shadowColor = "#ff3366";
     ctx.fillStyle = "#ff3366";
     ctx.beginPath();
@@ -100,7 +102,7 @@ function draw() {
     ctx.strokeStyle = "white";
     ctx.lineWidth = 2;
     ctx.stroke();
-    ctx.shadowBlur = 0; // On reset pour le reste
+    ctx.shadowBlur = 0; 
 
     // Dessin des plateformes
     ctx.fillStyle = "#00ffcc";
@@ -110,11 +112,11 @@ function draw() {
         ctx.strokeRect(p.x, p.y, p.width, p.height);
     });
 
-    // Score à l'écran
-    ctx.fillStyle = "rgba(255, 255, 255, 0.3)";
-    ctx.font = "bold 60px Arial";
+    // Score en arrière-plan
+    ctx.fillStyle = "rgba(255, 255, 255, 0.2)";
+    ctx.font = "bold 70px Arial";
     ctx.textAlign = "center";
-    ctx.fillText(score, canvas.width / 2, 80);
+    ctx.fillText(score, canvas.width / 2, 100);
 }
 
 function triggerGameOver() {
@@ -124,7 +126,6 @@ function triggerGameOver() {
 }
 
 function resetGame() {
-    // Reset complet
     score = 0;
     ball.y = 150;
     ball.x = 200;
@@ -134,7 +135,7 @@ function resetGame() {
     document.getElementById("gameOverMenu").style.display = "none";
 }
 
-// Lancement du jeu
+// Boucle principale
 function loop() {
     update();
     draw();
